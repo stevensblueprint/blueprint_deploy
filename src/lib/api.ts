@@ -1,4 +1,5 @@
 import axios from "axios";
+import { fetchAuthSession } from "aws-amplify/auth";
 
 const deployApiBaseUrl = import.meta.env.VITE_API_BASE_URL;
 
@@ -48,6 +49,17 @@ export const deployApi = axios.create({
     "Content-Type": "application/json",
   },
   timeout: 15000,
+});
+
+// The deploy API requires a Cognito ID token from a signed-in member of the
+// deploy group. Amplify refreshes the token when it has expired.
+deployApi.interceptors.request.use(async (config) => {
+  const session = await fetchAuthSession();
+  const idToken = session.tokens?.idToken?.toString();
+  if (idToken) {
+    config.headers.Authorization = idToken;
+  }
+  return config;
 });
 
 export const createDeployment = (payload: DeployRequest) => {
